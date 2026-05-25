@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SITTA UT - Stok Bahan Ajar</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+</head>
+<body>
+    <div id="stokApp" class="container">
+        <a href="index.html" class="nav-back">← Kembali ke Menu Utama</a>
+        
+        <header class="header-center">
+            <h1>Manajemen Stok Bahan Ajar Nasional</h1>
+            <p>Universitas Terbuka Daerah & Pusat Distribusi Tiras</p>
+        </header>
+
+        <section class="mb-20">
+            <h3>+ Tambah Rekor Bahan Ajar Baru</h3>
+            <form @submit.prevent="tambahData" class="form-grid">
+                <div class="form-group">
+                    <label>Kode MK</label>
+                    <input type="text" v-model="formInput.kode" placeholder="Contoh: EKMA4116">
+                    <span class="text-danger" v-if="errors.kode">{{ errors.kode }}</span>
+                </div>
+                <div class="form-group">
+                    <label>Judul Mata Kuliah</label>
+                    <input type="text" v-model="formInput.judul" placeholder="Nama Bahan Ajar">
+                    <span class="text-danger" v-if="errors.judul">{{ errors.judul }}</span>
+                </div>
+                <div class="form-group">
+                    <label>Kategori</label>
+                    <select v-model="formInput.kategori">
+                        <option value="">-- Pilih Kategori --</option>
+                        <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                    </select>
+                    <span class="text-danger" v-if="errors.kategori">{{ errors.kategori }}</span>
+                </div>
+                <div class="form-group">
+                    <label>UT Daerah (UPBJJ)</label>
+                    <select v-model="formInput.upbjj">
+                        <option value="">-- Pilih UPBJJ --</option>
+                        <option v-for="daerah in upbjjList" :key="daerah" :value="daerah">{{ daerah }}</option>
+                    </select>
+                    <span class="text-danger" v-if="errors.upbjj">{{ errors.upbjj }}</span>
+                </div>
+                <div class="form-group">
+                    <label>Lokasi Rak</label>
+                    <input type="text" v-model="formInput.lokasiRak" placeholder="R1-A3">
+                    <span class="text-danger" v-if="errors.lokasiRak">{{ errors.lokasiRak }}</span>
+                </div>
+                <div class="form-group">
+                    <label>Harga (Rp)</label>
+                    <input type="number" v-model.number="formInput.harga">
+                    <span class="text-danger" v-if="errors.harga">{{ errors.harga }}</span>
+                </div>
+                <div class="form-group">
+                    <label>Jumlah Stok (Qty)</label>
+                    <input type="number" v-model.number="formInput.qty">
+                    <span class="text-danger" v-if="errors.qty">{{ errors.qty }}</span>
+                </div>
+                <div class="form-group">
+                    <label>Safety Stock</label>
+                    <input type="number" v-model.number="formInput.safety">
+                    <span class="text-danger" v-if="errors.safety">{{ errors.safety }}</span>
+                </div>
+                <div class="form-group" style="justify-content: flex-end;">
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Simpan Data</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="mb-20" style="background: #eccc68; padding: 15px; border-radius: 6px;">
+            <h3>Instrumen Filter & Pengurutan</h3>
+            <div class="form-grid" style="background: transparent; padding: 0;">
+                <div class="form-group">
+                    <label>1. Pilih UT-Daerah</label>
+                    <select v-model="filterUPBJJ">
+                        <option value="">Semua Daerah</option>
+                        <option v-for="daerah in upbjjList" :key="daerah" :value="daerah">{{ daerah }}</option>
+                    </select>
+                </div>
+
+                <div class="form-group" v-if="filterUPBJJ">
+                    <label>2. Filter Kategori Mata Kuliah</label>
+                    <select v-model="filterKategori">
+                        <option value="">Semua Kategori</option>
+                        <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>3. Urutkan Berdasarkan (Sort)</label>
+                    <select v-model="sortBy">
+                        <option value="judul">Judul Mata Kuliah</option>
+                        <option value="qty">Jumlah Stok</option>
+                        <option value="harga">Harga</option>
+                    </select>
+                </div>
+                <div class="form-group" style="justify-content: flex-end;">
+                    <button @click="resetSemuaFilter" class="btn btn-danger" type="button">Reset Filter</button>
+                </div>
+            </div>
+        </section>
+
+        <main>
+            <table class="mb-20">
+                <thead>
+                    <tr>
+                        <th>Kode/Judul</th>
+                        <th>Kategori</th>
+                        <th>UPBJJ</th>
+                        <th>Rak</th>
+                        <th>Harga</th>
+                        <th style="width: 130px;">Stok (Qty)</th>
+                        <th>Safety</th>
+                        <th>Status</th>
+                        <th>Catatan Khusus</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="(item, index) in dataProsesstok" :key="item.kode">
+                        <td>
+                            <strong>{{ item.kode }}</strong><br>
+                            <small>{{ item.judul }}</small>
+                        </td>
+                        <td>{{ item.kategori }}</td>
+                        <td>{{ item.upbjj }}</td>
+                        <td><code>{{ item.lokasiRak }}</code></td>
+                        <td>Rp {{ item.harga.toLocaleString('id-ID') }}</td>
+                        
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 5px;">
+                                <button @click="ubahStok(item.kode, -1)" class="btn" style="padding: 2px 8px; background: #bbb;">-</button>
+                                <span style="font-weight: bold; width: 30px; text-align: center;">{{ item.qty }}</span>
+                                <button @click="ubahStok(item.kode, 1)" class="btn" style="padding: 2px 8px; background: #bbb;">+</button>
+                            </div>
+                        </td>
+                        <td>{{ item.safety }}</td>
+                        
+                        <td>
+                            <span v-if="item.qty == 0" class="badge badge-kosong">Kosong</span>
+                            <span v-else-if="item.qty < item.safety" class="badge badge-menipis">Menipis</span>
+                            <span v-else class="badge badge-aman">Aman</span>
+                        </td>
+                        
+                        <td v-html="item.catatanHTML"></td>
+                    </tr>
+                    <tr v-if="dataProsesstok.length === 0">
+                        <td colspan="9" style="text-align: center; color: #7f8c8d; font-style: italic;">Tidak ada data stok yang memenuhi kriteria pencarian.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </main>
+    </div>
+
+    <script src="js/stok-app.js"></script>
+</body>
+</html>
